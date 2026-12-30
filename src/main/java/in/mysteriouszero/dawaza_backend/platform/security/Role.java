@@ -5,9 +5,9 @@ package in.mysteriouszero.dawaza_backend.platform.security;
  */
 public enum Role {
     CUSTOMER,
-    PHARMACY_STAFF,
+    PHARMACY_OWNER,
     PHARMACIST,
-    ADMIN;
+    PLATFORM_ADMIN;
 
     public String authority() {
         return "ROLE_" + name();
