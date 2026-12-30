@@ -9,10 +9,11 @@ Standalone REST backend for **Dawaza**, built with **Java 25**, **Spring Boot 4.
 
 ## Local Setup
 
-1. Copy the example environment file and adjust values if needed:
+1. Copy the example environment file and export variables before running Spring Boot (Spring Boot does not load `.env` files automatically; Docker Compose reads `.env` automatically):
 
    ```bash
    cp .env.example .env
+   set -a && source .env && set +a
    ```
 
 2. Start PostgreSQL:
@@ -36,8 +37,8 @@ Standalone REST backend for **Dawaza**, built with **Java 25**, **Spring Boot 4.
 | `DB_URL`               | `jdbc:postgresql://localhost:5432/dawaza`       | PostgreSQL JDBC URL                              |
 | `DB_USERNAME`          | `dawaza`                                        | PostgreSQL username                              |
 | `DB_PASSWORD`          | _(empty in base, `dawaza` in `local`)_          | PostgreSQL password                              |
-| `JWT_ISSUER_URI`       | _(unset)_                                       | OIDC issuer URI for JWT validation               |
 | `JWT_JWK_SET_URI`      | `http://localhost:8081/.well-known/jwks.json` (in `local`) | JWKS endpoint for JWT signature validation |
+| `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI` | _(unset)_ | OIDC issuer URI for production JWT validation |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173`                         | Comma-separated allowed origins (never `*`)      |
 
 ## Running Tests
@@ -83,4 +84,5 @@ The application is structured as a **Spring Modulith** modular monolith under `i
 - Health & readiness endpoints:
   - `GET /api/v1/health` (public)
   - `GET /actuator/health`, `GET /actuator/health/liveness`, `GET /actuator/health/readiness`, `GET /actuator/info` (public)
-- All other `/api/v1/**` endpoints require a valid JWT Bearer token.
+- All other `/api/v1/**` endpoints require authentication (HTTP-only `SameSite=Lax` cookie + `X-XSRF-TOKEN` CSRF header for browser sessions, or `Authorization: Bearer <jwt>` for mobile clients).
+- Canonical RBAC roles: `CUSTOMER`, `PHARMACY_OWNER`, `PHARMACIST`, `PLATFORM_ADMIN`.
