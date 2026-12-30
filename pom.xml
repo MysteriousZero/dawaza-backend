@@ -11,21 +11,8 @@
 	<groupId>in.mysteriouszero</groupId>
 	<artifactId>dawaza-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
-	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
-	</scm>
+	<name>dawaza-backend</name>
+	<description>REST API backend for Dawaza multi-pharmacy marketplace</description>
 	<properties>
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
