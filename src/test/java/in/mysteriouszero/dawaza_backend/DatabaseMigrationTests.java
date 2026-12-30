@@ -24,5 +24,11 @@ class DatabaseMigrationTests {
             Integer.class
         );
         assertThat(appliedCount).isEqualTo(1);
+
+        Boolean eventPublicationExists = jdbcTemplate.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'event_publication')",
+            Boolean.class
+        );
+        assertThat(eventPublicationExists).isTrue();
     }
 }
