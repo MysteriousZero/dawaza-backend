@@ -40,8 +40,9 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/storefronts/*/identity").permitAll()
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
-                .requestMatchers("/actuator/**").hasRole(Role.ADMIN.name())
+                .requestMatchers("/actuator/**").hasRole(Role.PLATFORM_ADMIN.name())
                 .requestMatchers("/api/v1/**").authenticated()
                 .anyRequest().authenticated()
             )
