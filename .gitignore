@@ -8,7 +8,16 @@ target/
 .env
 .env.*
 !.env.example
+application-*.local.yaml
+application-*.local.yml
+compose.override.yaml
 *.log
+logs/
+
+### JVM & Java ###
+*.class
+hs_err_pid*
+replay_pid*
 
 ### STS ###
 .apt_generated
@@ -38,5 +47,9 @@ build/
 ### VS Code ###
 .vscode/
 
-### OS ###
+### OS & Editors ###
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
