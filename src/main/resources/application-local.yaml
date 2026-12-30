@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    password: ${DB_PASSWORD:dawaza}
+  docker:
+    compose:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+
+logging:
+  level:
+    in.mysteriouszero.dawaza_backend: DEBUG
+    org.flywaydb: INFO
