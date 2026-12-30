@@ -4,6 +4,21 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Environment & Logs ###
+.env
+.env.*
+!.env.example
+application-*.local.yaml
+application-*.local.yml
+compose.override.yaml
+*.log
+logs/
+
+### JVM & Java ###
+*.class
+hs_err_pid*
+replay_pid*
+
 ### STS ###
 .apt_generated
 .classpath
@@ -31,3 +46,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### OS & Editors ###
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

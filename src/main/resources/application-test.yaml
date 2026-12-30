@@ -1,0 +1,17 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+  flyway:
+    clean-disabled: false
+  jpa:
+    show-sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: https://test.invalid/.well-known/jwks.json
+
+logging:
+  level:
+    in.mysteriouszero.dawaza_backend: DEBUG
