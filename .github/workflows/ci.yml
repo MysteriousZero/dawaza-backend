@@ -18,8 +18,109 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Detect nature of changes
+        id: changes
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "run_maven=true" >> "$GITHUB_OUTPUT"
+            echo "run_package=true" >> "$GITHUB_OUTPUT"
+            echo "test_filter=" >> "$GITHUB_OUTPUT"
+            echo "Push to main/master: running full suite."
+            exit 0
+          fi
+
+          BASE_SHA="${{ github.event.pull_request.base.sha }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          CHANGED_FILES=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          RUN_FULL=false
+          RUN_PACKAGE=false
+          RELEVANT_CODE=false
+          declare -A PACKAGES
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+
+            case "$file" in
+              *.md|.editorconfig|.gitignore|LICENSE|.github/CODEOWNERS|.github/dependabot.yml|.github/PULL_REQUEST_TEMPLATE.md|.github/ISSUE_TEMPLATE/*|.github/workflows/codeql.yml|.github/workflows/dependency-review.yml)
+                # Non-runtime / docs / metadata change
+                ;;
+              pom.xml|mvnw|mvnw.cmd|.mvn/*|compose.yaml|.github/workflows/ci.yml|src/main/resources/*)
+                RELEVANT_CODE=true
+                RUN_FULL=true
+                RUN_PACKAGE=true
+                ;;
+              src/main/java/in/mysteriouszero/dawaza_backend/DawazaBackendApplication.java|src/main/java/in/mysteriouszero/dawaza_backend/platform/*|src/test/java/in/mysteriouszero/dawaza_backend/TestcontainersConfiguration.java|src/test/java/in/mysteriouszero/dawaza_backend/DawazaBackendApplicationTests.java|src/test/java/in/mysteriouszero/dawaza_backend/DatabaseMigrationTests.java)
+                RELEVANT_CODE=true
+                RUN_FULL=true
+                if [[ "$file" == src/main/* ]]; then
+                  RUN_PACKAGE=true
+                fi
+                ;;
+              src/main/java/in/mysteriouszero/dawaza_backend/*/*)
+                RELEVANT_CODE=true
+                RUN_PACKAGE=true
+                pkg=$(echo "$file" | cut -d'/' -f7)
+                PACKAGES["$pkg"]=1
+                ;;
+              src/test/java/in/mysteriouszero/dawaza_backend/*/*)
+                RELEVANT_CODE=true
+                pkg=$(echo "$file" | cut -d'/' -f7)
+                PACKAGES["$pkg"]=1
+                ;;
+              src/test/java/in/mysteriouszero/dawaza_backend/ModularityTests.java)
+                RELEVANT_CODE=true
+                PACKAGES["__modularity__"]=1
+                ;;
+              *)
+                RELEVANT_CODE=true
+                RUN_FULL=true
+                RUN_PACKAGE=true
+                ;;
+            esac
+          done <<< "$CHANGED_FILES"
+
+          if [ "$RELEVANT_CODE" = false ]; then
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            echo "run_maven=false" >> "$GITHUB_OUTPUT"
+            echo "run_package=false" >> "$GITHUB_OUTPUT"
+            echo "test_filter=" >> "$GITHUB_OUTPUT"
+            echo "Docs/metadata-only change detected: skipping Maven build and tests."
+            exit 0
+          fi
+
+          if [ "$RUN_FULL" = true ] || [ "${#PACKAGES[@]}" -eq 0 ]; then
+            echo "mode=full" >> "$GITHUB_OUTPUT"
+            echo "run_maven=true" >> "$GITHUB_OUTPUT"
+            echo "run_package=true" >> "$GITHUB_OUTPUT"
+            echo "test_filter=" >> "$GITHUB_OUTPUT"
+            echo "Core/build/migration change detected: running full test suite."
+            exit 0
+          fi
+
+          FILTER="ModularityTests"
+          for pkg in "${!PACKAGES[@]}"; do
+            if [ "$pkg" != "__modularity__" ]; then
+              FILTER="${FILTER},in.mysteriouszero.dawaza_backend.${pkg}.**.*Test,in.mysteriouszero.dawaza_backend.${pkg}.**.*Tests"
+            fi
+          done
+
+          echo "mode=targeted" >> "$GITHUB_OUTPUT"
+          echo "run_maven=true" >> "$GITHUB_OUTPUT"
+          echo "run_package=${RUN_PACKAGE}" >> "$GITHUB_OUTPUT"
+          echo "test_filter=${FILTER}" >> "$GITHUB_OUTPUT"
+          echo "Targeted change detected: running tests matching [${FILTER}], run_package=${RUN_PACKAGE}."
 
       - name: Setup Java 25
+        if: steps.changes.outputs.run_maven == 'true'
         uses: actions/setup-java@v6
         with:
           java-version: '25'
@@ -27,10 +128,17 @@ jobs:
           cache: 'maven'
 
       - name: Compile main and test sources
+        if: steps.changes.outputs.run_maven == 'true'
         run: ./mvnw test-compile -B
 
-      - name: Run unit, Modulith, and integration tests
+      - name: Run full test suite
+        if: steps.changes.outputs.mode == 'full'
         run: ./mvnw test -B
 
+      - name: Run targeted tests
+        if: steps.changes.outputs.mode == 'targeted'
+        run: ./mvnw test -Dtest="${{ steps.changes.outputs.test_filter }}" -DfailIfNoTests=false -B
+
       - name: Package application
+        if: steps.changes.outputs.run_package == 'true'
         run: ./mvnw package -DskipTests -B

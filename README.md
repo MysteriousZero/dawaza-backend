@@ -52,6 +52,11 @@ Standalone REST backend for **Dawaza**, built with **Java 25**, **Spring Boot 4.
 
 Integration tests (`DawazaBackendApplicationTests`, `DatabaseMigrationTests`) use **Testcontainers** (`postgres:17-alpine`) and do not depend on a local PostgreSQL instance.
 
+On pull requests, GitHub Actions CI (`Test & Build`) detects changed files to avoid unnecessary work:
+- **Docs/metadata-only changes**: skips Maven setup, tests, and packaging.
+- **Module/test-only changes**: runs `ModularityTests` plus tests for the affected module(s) (skipping packaging if only tests changed).
+- **Build/core/platform/migration changes & `main` pushes**: runs the full test suite and packages the JAR.
+
 ## Database Migration Conventions
 
 - Schema management is handled exclusively by **Flyway** (`spring.jpa.hibernate.ddl-auto=validate`).
