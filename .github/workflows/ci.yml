@@ -26,8 +26,11 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Run tests
+      - name: Compile main and test sources
+        run: ./mvnw test-compile -B
+
+      - name: Run unit, Modulith, and integration tests
         run: ./mvnw test -B
 
-      - name: Build application
+      - name: Package application
         run: ./mvnw package -DskipTests -B
