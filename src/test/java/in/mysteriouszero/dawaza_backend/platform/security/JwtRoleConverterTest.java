@@ -16,7 +16,7 @@ class JwtRoleConverterTest {
     private final JwtRoleConverter converter = new JwtRoleConverter();
 
     @Test
-    void convertsTopLevelAndRealmAccessRoles() {
+    void convertsRolesAndPreservesOAuthScopes() {
         Jwt jwt = new Jwt(
             "token",
             Instant.now(),
@@ -24,8 +24,9 @@ class JwtRoleConverterTest {
             Map.of("alg", "RS256"),
             Map.of(
                 "sub", "user-123",
+                "scope", "read write",
                 "roles", List.of("customer", "ROLE_PHARMACIST"),
-                "realm_access", Map.of("roles", List.of("pharmacy_staff", "admin"))
+                "realm_access", Map.of("roles", List.of("pharmacy_owner", "platform_admin"))
             )
         );
 
@@ -34,10 +35,12 @@ class JwtRoleConverterTest {
         assertThat(authorities)
             .extracting(GrantedAuthority::getAuthority)
             .containsExactlyInAnyOrder(
+                "SCOPE_read",
+                "SCOPE_write",
                 "ROLE_CUSTOMER",
                 "ROLE_PHARMACIST",
-                "ROLE_PHARMACY_STAFF",
-                "ROLE_ADMIN"
+                "ROLE_PHARMACY_OWNER",
+                "ROLE_PLATFORM_ADMIN"
             );
     }
 
